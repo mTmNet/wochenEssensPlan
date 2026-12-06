@@ -6,6 +6,25 @@ import Hilfe from "./Hilfe.jsx";
 import { getThemeMode, setThemeMode, ACCENTS, getAccent, setAccent } from "../themeMode.js";
 import Toast from "../components/Toast.jsx";
 
+// SCHRIFTZUG IM KOPF: mittig und so gross, dass er die Breite zwischen den Seitenraendern fuellt (hoechstens 64 px,
+// damit er auf breiten Bildschirmen nicht riesig wird). Gemessen wird nach dem Laden der Schrift und bei jeder Breitenaenderung.
+function FitLogo({text,style}){
+  const box=useRef(null), txt=useRef(null);
+  useEffect(()=>{
+    const fit=()=>{
+      const b=box.current, t=txt.current; if(!b||!t) return;
+      t.style.fontSize="40px";
+      const w=t.getBoundingClientRect().width, W=b.getBoundingClientRect().width;
+      if(w>0&&W>0) t.style.fontSize=Math.min(64,Math.floor(40*W/w*10)/10)+"px";
+    };
+    fit();
+    const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null; if(ro&&box.current) ro.observe(box.current);
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit).catch(()=>{});
+    return ()=>{ if(ro) ro.disconnect(); };
+  },[text]);
+  return <div ref={box} data-schriftzug style={{textAlign:"center",overflow:"hidden"}}><span ref={txt} style={{display:"inline-block",...style}}>{text}</span></div>;
+}
+
 // RAHMEN der Hauptansicht: Kopf (Titel, Name, Code, Menue), Sync-Leiste, Tabs; Inhalt auf dem Desktop zentriert (max. 920 px)
 export default function Shell({state,api,children}){
   const {toast,userName,code,codeCopied,fontZoom,syncOk,syncErr,view,unchecked,picks}=state;
@@ -34,9 +53,9 @@ export default function Shell({state,api,children}){
         {/* HEADER */}
         <div style={{background:C.head,borderBottom:"1px solid "+C.border}}>
           <div style={{...column,position:"relative",padding:"8px 16px 8px",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"6px 10px"}}>
-            {/* Schriftzug links in eigener Zeile (der Name mit .de ist lang), darunter Name, Code und Menue */}
+            {/* Schriftzug mittig ueber die ganze Breite in eigener Zeile (der Name mit .de ist lang), darunter Name, Code und Menue */}
             <div style={{flex:"1 1 100%",minWidth:0}}>
-              <div style={{color:C.logo,fontSize:"clamp(24px,11.3vw,42px)",fontWeight:"700",fontFamily:"'Dancing Script',cursive",lineHeight:1.1,whiteSpace:"nowrap",WebkitTextStroke:"0.7px "+C.logoLine,paintOrder:"stroke fill"}}>{APP_NAME}</div>
+              <FitLogo text={APP_NAME} style={{color:C.logo,fontSize:"clamp(24px,11.3vw,42px)",fontWeight:"700",fontFamily:"'Dancing Script',cursive",lineHeight:1.1,whiteSpace:"nowrap",WebkitTextStroke:"0.7px "+C.logoLine,paintOrder:"stroke fill"}} />
             </div>
             <div style={{flex:"1 1 auto",minWidth:0,color:C.headMuted,fontSize:"13px",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{userName}</div>
             <button onClick={copyCode} aria-label="Plan-Code kopieren" title="Plan-Code kopieren" style={{display:"inline-flex",alignItems:"center",gap:"6px",background:C.abg,border:"1px solid "+C.abgBorder,borderRadius:"6px",padding:"0 8px",minHeight:"40px",cursor:"pointer",fontFamily:SF,color:C.accent,fontSize:"12px",fontWeight:"700",letterSpacing:"0.5px",flexShrink:0}}>
