@@ -69,6 +69,17 @@ reset('beides');
   check(hbReads.every(x=>x.startsWith('GET ')),'nur Lesezugriffe aufs Haushaltsbuch',hbReads);
   await a.ctx.close(); }
 
+console.log('\nVerknüpfung nur mit Schlüssel übersteht den 10-Sekunden-Abgleich (Fehler Dez. 2026)');
+reset('scharf',{key:KEY,cat:'Lebensmittel'});
+{ const a=await open(b);
+  check(await listed(a.p),'Vorrat zeigt die Einkäufe');
+  plans[PLAN].participants=['Anna','Ben']; plans[PLAN].meta.peopleUpdatedAt=Date.now(); plans[PLAN].meta.updatedAt=Date.now();   // anderes Gerät ändert „people“
+  await a.p.waitForTimeout(12000);
+  check(!await a.p.isVisible('input[placeholder="BUCH-CODE"]'),'kein Eingabefeld für den Buch-Code nach dem Abgleich');
+  check(await listed(a.p),'Vorrat zeigt die Einkäufe weiter');
+  check(link().key===KEY,'Verknüpfung im Plan unverändert',link());
+  await a.ctx.close(); }
+
 console.log('\nFalscher Code');
 reset('beides');
 { const a=await open(b);
