@@ -141,6 +141,14 @@ export const HB_KEY_RE = /^[A-Za-z0-9]{20,40}$/;
 // undefined = nicht erreichbar oder (noch) nicht erlaubt, null = das Buch hat keinen Auszug
 export const hbKitchenKey = async (code) => { const k=await hbRead("kitchenKeys/"+code); if(k===undefined) return undefined; return k&&HB_KEY_RE.test(String(k.key||""))?k.key:null; };
 export const hbKitchen = (key) => hbRead("kitchen/"+key);
+// Verknüpfung aus dem Plan (plans/<code>/hb) übernehmen. Gültig ist sie mit Schlüssel ODER (alt) mit Buch-Code.
+// Ist sie inhaltlich gleich der bisherigen, bleibt das alte Objekt (kein unnötiges Neuzeichnen, kein neues Laden).
+export const hbLinkFromPlan = (h, prev) => {
+  const n = h && typeof h === "object" && (h.key || h.code) ? h : null;
+  if (!n || !prev) return n;
+  const same = prev.key === n.key && prev.code === n.code && prev.cat === n.cat && JSON.stringify(prev.gone || {}) === JSON.stringify(n.gone || {});
+  return same ? prev : n;
+};
 // Einkäufe zu einer Verknüpfung {key?, code?, cat} laden: erst der Auszug, sonst (Übergang) das Buch über den Code.
 // Liefert {book, key?, cat?} oder {err:"offline"|"missing"}. key ist gesetzt, wenn der Auszug gelesen wurde.
 export const hbLoad = async (link, io) => {

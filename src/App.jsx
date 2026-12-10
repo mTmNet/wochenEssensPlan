@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { C, SF } from "./theme.js";
 import { CUISINE_LIST, CATS, TAGS, BASIC_LABEL } from "./data.js";
-import { fbGet, fbPatch, hbLoad, HB_CODE_RE, CODE_RE, randCode, normCode, fbDelete, ensureMember, dropMember, activity, storePhoto, removePhoto, photoAsDataUrl, ablage } from "./fb.js";
+import { fbGet, fbPatch, hbLoad, hbLinkFromPlan, HB_CODE_RE, CODE_RE, randCode, normCode, fbDelete, ensureMember, dropMember, activity, storePhoto, removePhoto, photoAsDataUrl, ablage } from "./fb.js";
 import { isDataUrl } from "./ablage.js";
 import { callAI, kiErrText, buildExtractPrompt, buildSuggestPrompt, buildPantryPrompt, buildSortPrompt, buildShoppingVoicePrompt, audioMessage, parseJsonBlock, compressImageToBase64 } from "./ai.js";
 import { spokenItems } from "./logic/voice.js";
@@ -150,7 +150,7 @@ export default function App() {
     setShopping(Array.isArray(data.shopping)?migrateShopping(data.shopping):asObj(data.shopping));
     setRecipes(normalizeRecipes(asObj(data.recipes)));
     setParticipants(asList(data.participants).filter(Boolean));
-    setHbLink(data.hb&&(data.hb.code||data.hb.key)?data.hb:null);
+    setHbLink(hbLinkFromPlan(data.hb,null));
     setSettings({...DEFAULT_SETTINGS,...asObj(data.settings)});
     if(imgs!==undefined) setImages(asObj(imgs));
     metaRef.current={...asObj(data.meta)};
@@ -186,7 +186,7 @@ export default function App() {
       jobs.push(Promise.all([fbGet("plans/"+code+"/participants"),fbGet("plans/"+code+"/hb"),fbGet("plans/"+code+"/settings")]).then(([p,h,st])=>{
         if(!canApply()) return;
         if(p!==undefined) setParticipants(asList(p).filter(Boolean));
-        if(h!==undefined) setHbLink(prevL=>{ const n=(h&&h.code)?h:null; return (prevL&&n&&prevL.code===n.code&&prevL.cat===n.cat&&JSON.stringify(prevL.gone||{})===JSON.stringify(n.gone||{}))?prevL:n; });
+        if(h!==undefined) setHbLink(prevL=>hbLinkFromPlan(h,prevL));   // auch Verknüpfungen nur mit Schlüssel (ohne Buch-Code) gelten
         if(st!==undefined) setSettings({...DEFAULT_SETTINGS,...asObj(st)});
         if(p!==undefined&&h!==undefined&&st!==undefined){ seen.peopleUpdatedAt=meta.peopleUpdatedAt; dirty.delete("people"); }
       }));
