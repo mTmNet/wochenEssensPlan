@@ -36,7 +36,12 @@ export default function Vorrat({state,api}){
   const setMode=(m)=>{ setModeRaw(m); saveMode(m); };
   const fileRef=useRef(null);
   const perm=stock.filter(s=>s.permanent);
-  const visible=stock.filter(s=>!s.permanent&&s.p>=STOCK_MIN);
+  // Aufgefrischte Zeilen bleiben an ihrem Platz, solange der Reiter offen ist (Kevin, 10.12.): die Liste ist nach Frische sortiert,
+  // nach "✓" wanderte die Zeile sonst sofort nach oben und der Browser scrollte ihr hinterher. held merkt sich die Frische
+  // vor dem Auffrischen nur fuer die Reihenfolge; beim naechsten Oeffnen des Reiters ist wieder ganz normal sortiert.
+  const held=useRef({});
+  const rank=(s)=>held.current[s.key]!==undefined?held.current[s.key]:s.p;
+  const visible=stock.filter(s=>!s.permanent&&s.p>=STOCK_MIN).sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name));
   const goneCount=hbLink&&hbLink.gone?Object.keys(hbLink.gone).length:0;
   const learnedCount=Object.keys(learned||{}).length;
   // Zuordnungen "kein Lebensmittel" (Name leer) - zum Wiedereinblenden; nur, was in den letzten 7 Tagen gekauft oder ausgeblendet wurde (recentHidden)
@@ -79,7 +84,7 @@ export default function Vorrat({state,api}){
         </div>
         {!s.permanent&&<span data-level={lv.label} style={{fontSize:"13px",fontWeight:"700",color:TONE[lv.tone],flexShrink:0,textAlign:"right",whiteSpace:"nowrap"}}>{lv.label}</span>}
         {!s.permanent&&lv.min>=0.85&&<span aria-hidden="true" style={{minWidth:"34px",flexShrink:0}}/>}
-        {!s.permanent&&lv.min<0.85&&<button onClick={()=>{ refreshStock(s); showToast("„"+s.name+"“ ist wieder frisch da."); }} aria-label={s.name+" auffrischen: ist noch da"} title="Ist noch da – Verblassen beginnt neu" style={{...iconBtn,color:C.ok,fontSize:"18px",minWidth:"34px",padding:"6px 4px"}}>✓</button>}
+        {!s.permanent&&lv.min<0.85&&<button onClick={()=>{ held.current[s.key]=s.p; refreshStock(s); showToast("„"+s.name+"“ ist wieder frisch da."); }} aria-label={s.name+" auffrischen: ist noch da"} title="Ist noch da – Verblassen beginnt neu" style={{...iconBtn,color:C.ok,fontSize:"18px",minWidth:"34px",padding:"6px 4px"}}>✓</button>}
         <button onClick={()=>{ removeStock(s); setMenu(""); showToast(s.permanent?"„"+s.name+"“ aus dem Dauervorrat genommen.":"„"+s.name+"“ gestrichen, gilt als aufgebraucht."); }} aria-label={s.name+": aufgebraucht, streichen"} title="Aufgebraucht – aus der Liste streichen" style={{...iconBtn,color:C.muted,minWidth:"34px",padding:"6px 4px"}}>×</button>
         <button onClick={()=>setMenu(open?"":s.key)} aria-label={s.name+": weitere Aktionen"} aria-expanded={open} title="Weitere Aktionen" style={{...iconBtn,color:open?C.accent:C.muted,fontSize:"18px",minWidth:"34px",padding:"6px 4px"}}>⋯</button>
       </div>
