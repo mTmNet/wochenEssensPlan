@@ -16,9 +16,10 @@ export const BETREIBER = {
 export const FRISTEN = {
   mindestalter: 16,
   kontaktMonate: 12,          // E-Mails an uns
+  feedbackMonate: 12,         // Feedback aus der App (api/_feedback.js, KEEP_DAYS)
   inaktivMonate: 24,          // unbenutzte Bücher, Pläne und Messdaten; automatische Löschung folgt als eigener Schritt
   serverLogs: "",             // Aufbewahrung der Server-Protokolle laut Vercel-Tarif, z. B. "einem Tag"
-  stand: "06.12.2026",
+  stand: "11.12.2026",
 };
 export const AUFSICHT = "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart";
 
@@ -41,7 +42,7 @@ export const datenschutz = (b = BETREIBER, f = FRISTEN) => [
   { h: "2. Das Wichtigste in Kürze", p: [{ list: [
     "Du brauchst kein Konto und keine E-Mail-Adresse. Der Einstieg läuft über einen Code und einen Vornamen.",
     "Deine Daten liegen bei Google in einem Rechenzentrum in Belgien.",
-    "Nur wenn du eine KI-Funktion nutzt (Beleg scannen, etwas einsprechen, Rezept importieren, Gericht finden), gehen Foto, Sprachaufnahme oder Text an eine KI-Schnittstelle von Google. Dabei können Daten auch in den USA verarbeitet werden. Sprachaufnahmen speichern wir nicht.",
+    "Nur wenn du eine KI-Funktion nutzt (Beleg scannen, etwas einsprechen, Rezept importieren, Gericht finden, Feedback geben), gehen Foto, Sprachaufnahme oder Text an eine KI-Schnittstelle von Google. Dabei können Daten auch in den USA verarbeitet werden. Sprachaufnahmen speichern wir nicht.",
     "Es gibt keine Werbung, keine Cookies, kein Tracking durch Dritte und keine Weitergabe deiner Daten zu Werbezwecken.",
     "Du kannst deine Daten jederzeit exportieren und in der App selbst endgültig löschen.",
   ] }] },
@@ -57,6 +58,7 @@ export const datenschutz = (b = BETREIBER, f = FRISTEN) => [
     "Anonyme, zusammengefasste Statistiken. Wir können aus den Daten aller Nutzer Statistiken bilden, die keiner Person und keinem Haushalt mehr zugeordnet werden können, zum Beispiel durchschnittliche Ausgaben je Rubrik oder die Zahl gescannter Belege. In solche Statistiken gehen nur Gruppen mit einer Mindestgröße ein; einzelne Datensätze, Codes, Namen oder Kennungen verlassen die Datenbank dabei nicht, Angaben zu Gesundheit fließen nicht ein. Anonyme Statistiken können wir für die Weiterentwicklung nutzen und veröffentlichen oder an Dritte weitergeben. Rechtsgrundlage für die Anonymisierung ist Art. 6 Abs. 1 Buchstabe f DSGVO.",
     "Server-Protokolle. Beim Aufruf der Apps verarbeitet unser Hosting-Anbieter technisch notwendige Daten: IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browserkennung. Sie dienen der Auslieferung, der Sicherheit und der Fehlersuche und werden nach " + v(f.serverLogs) + " gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 Buchstabe f DSGVO.",
     "Speicher auf deinem Gerät. Die Apps setzen keine Cookies. Im lokalen Speicher deines Browsers liegen Code, Vorname, die Anmeldung deines Geräts, deine Einwilligung zum Belegscan, Schriftgröße und Ansichtseinstellungen, damit du nicht bei jedem Öffnen neu einsteigen musst. Das ist für die Funktion erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Beim Verlassen eines Buchs oder Plans werden Code und Name vom Gerät entfernt.",
+    "Feedback. Über den gelben Knopf „Feedback“ kannst du uns schreiben oder einsprechen, was dich stört, was dir fehlt oder was dir gefällt. Eine Sprachaufnahme geht wie bei der Spracheingabe an die KI-Schnittstelle und wird dort nur in Text umgewandelt; die Aufnahme speichern wir nicht. Beim Senden ordnet die KI den Text ein (Art des Anliegens, betroffener Teil der App, Kurzfassung). Wir speichern den Text, diese Einordnung, den Zeitpunkt, die Ansicht, die gerade offen war, und eine grobe Angabe zum Gerät (zum Beispiel „iPhone, Safari“), aber weder deinen Vornamen noch deinen Code oder deine Nutzer-ID. Schreib deshalb bitte keine persönlichen Daten in dein Feedback. Zweck ist, Fehler zu beheben und die Apps zu verbessern. Rechtsgrundlage ist Art. 6 Abs. 1 Buchstabe f DSGVO; unser Interesse ist die Verbesserung der Apps. Feedback löschen wir nach " + f.feedbackMonate + " Monaten.",
     "Kontakt. Wenn du uns schreibst, verarbeiten wir deine E-Mail-Adresse und deine Nachricht, um zu antworten (Art. 6 Abs. 1 Buchstabe b oder f DSGVO), und löschen sie spätestens " + f.kontaktMonate + " Monate nach Abschluss.",
   ] },
   { h: "4. Empfänger und Dienstleister", p: [
@@ -64,7 +66,7 @@ export const datenschutz = (b = BETREIBER, f = FRISTEN) => [
       ["Google (Firebase Realtime Database)", "Speicherung der Bücher und Pläne", "Belgien"],
       ["Google (Cloud Storage for Firebase)", "Speicherung der Belegdateien und Rezeptfotos", "Belgien"],
       ["Google (Firebase Authentication)", "Anmeldung ohne Konto", "USA"],
-      ["Google (Gemini API)", "Auslesen von Belegen, Sprachaufnahmen und Rezepten durch KI", "weltweit, auch USA"],
+      ["Google (Gemini API)", "Auslesen von Belegen, Sprachaufnahmen und Rezepten, Einordnen von Feedback durch KI", "weltweit, auch USA"],
       ["Vercel Inc.", "Auslieferung der Apps, Weiterleitung der KI-Anfragen", "Weiterleitung in Frankfurt, Auslieferung weltweit"],
     ] },
     "Vertragspartner für die Google-Dienste ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Mit diesen Anbietern bestehen Verträge zur Auftragsverarbeitung nach Art. 28 DSGVO. Mitglieder eines Buchs oder Plans sehen alle Daten darin. Wer den Code kennt, kann einem Buch oder Plan beitreten; gib ihn deshalb nur an Menschen, die mitlesen sollen. Sonst geben wir keine personenbezogenen Daten weiter, außer wir sind gesetzlich dazu verpflichtet.",
@@ -77,6 +79,7 @@ export const datenschutz = (b = BETREIBER, f = FRISTEN) => [
     "Zähler für den Missbrauchsschutz: bis zum Folgetag.",
     "Nutzungstage, erster und letzter Tag und Herkunft eines Geräts: bis " + f.inaktivMonate + " Monate nach der letzten Nutzung.",
     "Server-Protokolle: " + v(f.serverLogs) + ".",
+    "Feedback aus der App: " + f.feedbackMonate + " Monate.",
     "E-Mails an uns: " + f.kontaktMonate + " Monate nach Abschluss.",
   ] }, "Steuerliche Aufbewahrungspflichten treffen dich als Nutzer selbst; die App ist kein Archiv im Sinne des Steuerrechts."] },
   { h: "7. Sicherheit", p: [
