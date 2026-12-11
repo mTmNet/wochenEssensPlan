@@ -102,6 +102,8 @@ Unter `plans/<CODE>` liegen `participants`, `hb`, `settings`, `meta`, `picks` (V
 
 Messung (täglich aktive Geräte, 4-Wochen-Treue, Zahlen-Seite `/api/zahlen`): `docs/MESSUNG.md`.
 
+Feedback der Nutzer (gelber Knopf „Feedback“ im Kopf, Auswertung aller drei Apps unter `/api/rueckmeldungen` mit `ZAHLEN_PASSWORT`): `docs/FEEDBACK.md`.
+
 Der Umbau auf anonyme Anmeldung und Mitglieder-Regeln (samt den nächsten Regelsätzen zum Kopieren) steht in `docs/ANMELDUNG.md`.
 
 Datenmodell, Synchronisation und Migration sind in `docs/ARCHITEKTUR.md` beschrieben, die Rezept-Basis in `docs/KLASSIKER.md`, der Testbericht mit den Befunden in `TESTBERICHT.md`.

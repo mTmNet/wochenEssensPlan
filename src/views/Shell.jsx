@@ -5,6 +5,12 @@ import PrivacyModal from "./Privacy.jsx";
 import Hilfe from "./Hilfe.jsx";
 import { getThemeMode, setThemeMode, ACCENTS, getAccent, setAccent } from "../themeMode.js";
 import Toast from "../components/Toast.jsx";
+import { FeedbackButton, FeedbackDialog } from "../Feedback.jsx";
+import { callAI } from "../ai.js";
+
+// FEEDBACK: Namen der Ansichten, damit die KI das Feedback dem richtigen Teil der App zuordnet
+const FEEDBACK_ORT = {heute:"Heute",vorrat:"Vorrat",recipes:"Rezepte",shopping:"Einkauf",plan:"Plan"};
+const FEEDBACK_BEREICHE = ["Heute","Vorrat","Rezepte","Einkauf","Plan","Rezept importieren","Kochmodus","Spracheingabe","Verknüpfung mit dem Haushaltsbuch","Einstieg und Code","Menü","Aussehen"];
 
 // SCHRIFTZUG IM KOPF: mittig und so gross, dass er die Breite zwischen den Seitenraendern fuellt (hoechstens 64 px,
 // damit er auf breiten Bildschirmen nicht riesig wird). Gemessen wird nach dem Laden der Schrift und bei jeder Breitenaenderung.
@@ -37,6 +43,7 @@ export default function Shell({state,api,children}){
   const pickAccent=(a)=>{ setAccent(a); setAccentState(a); };
   const [infoOpen,setInfoOpen]=useState(false);   // Datenschutz & deine Daten
   const [helpOpen,setHelpOpen]=useState(false);   // Hilfe & Fragen
+  const [feedbackOpen,setFeedbackOpen]=useState(false);   // Dialog "Feedback" (gelber Knopf im Kopf)
   const menuRef=useRef(null);
   // Zurueck-Taste und Tipp daneben schliessen das Menue
   useEffect(()=>{ if(!menuOpen) return; return registerBackHandler(()=>{ setMenuOpen(false); return true; }); },[menuOpen]);
@@ -57,7 +64,8 @@ export default function Shell({state,api,children}){
             <div style={{flex:"1 1 100%",minWidth:0}}>
               <FitLogo text={APP_NAME} style={{color:C.logo,fontSize:"clamp(24px,11.3vw,42px)",fontWeight:"700",fontFamily:"'Dancing Script',cursive",lineHeight:1.1,whiteSpace:"nowrap",WebkitTextStroke:"0.7px "+C.logoLine,paintOrder:"stroke fill"}} />
             </div>
-            <div style={{flex:"1 1 auto",minWidth:0,color:C.headMuted,fontSize:"13px",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{userName}</div>
+            <div style={{flex:"1 1 0",minWidth:0,color:C.headMuted,fontSize:"13px",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{userName}</div>
+            <FeedbackButton onClick={()=>{setMenuOpen(false);setFeedbackOpen(true);}} />
             <button onClick={copyCode} aria-label="Plan-Code kopieren" title="Plan-Code kopieren" style={{display:"inline-flex",alignItems:"center",gap:"6px",background:C.abg,border:"1px solid "+C.abgBorder,borderRadius:"6px",padding:"0 8px",minHeight:"40px",cursor:"pointer",fontFamily:SF,color:C.accent,fontSize:"12px",fontWeight:"700",letterSpacing:"0.5px",flexShrink:0}}>
               <span>{code}</span>
               {codeCopied
@@ -103,6 +111,7 @@ export default function Shell({state,api,children}){
         </div>
 
         {helpOpen&&<Hilfe onClose={()=>setHelpOpen(false)} />}
+        {feedbackOpen&&<FeedbackDialog app="Kochbuch" bereiche={FEEDBACK_BEREICHE} ort={FEEDBACK_ORT[view]||""} ask={({system,messages})=>callAI({mode:"extract",system,messages,code})} onClose={()=>setFeedbackOpen(false)} />}
         {infoOpen&&<PrivacyModal onClose={()=>setInfoOpen(false)} onExport={downloadPDF} onDelete={deletePlan} hasRecipes={Object.keys(state.recipes||{}).length>0} />}
         {/* SYNC - nur bei einem Fehler sichtbar: rot mit Text (im Normalfall laeuft der Abgleich alle 10 s still im Hintergrund) */}
         {!syncOk&&(
