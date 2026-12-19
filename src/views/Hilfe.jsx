@@ -3,7 +3,7 @@ import { C, SF, btn } from "../theme.js";
 import Modal from "../components/Modal.jsx";
 
 // HILFE & FRAGEN - haeufige Fragen zum Aufklappen (Menue "⋯"); immer nur eine Antwort offen
-export const HB_URL = "https://schlaueshaushaltsbuch.de";
+export const HB_URL = "https://app.schlaueshaushaltsbuch.de";
 const FRAGEN = [
   ["Was kann das schlaue Kochbuch?", "Es beantwortet jeden Tag die Frage „Was kochen wir heute?“ aus dem, was zu Hause da ist. „Heute“ zeigt Vorschläge, „Rezepte“ euer Kochbuch, „Vorrat“ was wahrscheinlich da ist und „Einkauf“ eure gemeinsame Einkaufsliste."],
   ["Wie fange ich an?", "Unter „Rezepte“ Gerichte aus der Rezept-Basis übernehmen oder eigene Rezepte hinzufügen. Dann den Vorrat füllen: Einkäufe auf der Einkaufsliste abhaken, die Speisekammer fotografieren oder etwas eintippen. Je voller der Vorrat, desto besser passen die Vorschläge."],
