@@ -20,6 +20,22 @@ export const callAI = async ({mode, system, messages, code}) => {
   return d.text||"";
 };
 
+// REZEPTBILD erzeugen lassen: Name und Zutaten gehen an die Server-Function, zurück kommt ein Bild als Datei (Blob).
+// Eigene, engere Tagesgrenzen auf dem Server (api/_limit.js, scope "bild").
+export const callAIImage = async ({name, ingredients, code}) => {
+  const token = auth.enabled ? await auth.token() : "";
+  const r = await fetch("/api/gemini", {
+    method:"POST", headers:{"Content-Type":"application/json", ...(token?{Authorization:"Bearer "+token}:{})},
+    body:JSON.stringify({mode:"image", name, ingredients, code:code||undefined}),
+  });
+  let d=null; try{ d=await r.json(); }catch(e){}
+  if(!r.ok) throw new Error((d&&d.error)||("KI Fehler "+r.status));
+  if(!d||!d.image||!d.image.data) throw new Error("Die KI hat kein Bild geliefert. Bitte erneut versuchen.");
+  const bin=atob(d.image.data), bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type:d.image.mimeType||"image/png"});
+};
+
 // Erster JSON-Block ({...} oder [...]) aus einer Antwort; wirft, wenn keiner da ist
 export const parseJsonBlock = (raw, kind) => {
   const s=String(raw||"");

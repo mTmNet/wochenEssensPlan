@@ -106,3 +106,28 @@ export function readErrorText(status, text) {
   if (status === 503) return "Die KI ist gerade überlastet. Bitte in einer Minute erneut versuchen.";
   return "KI-Fehler (" + status + "): " + raw.slice(0, 300);
 }
+
+// REZEPTBILD: Auftrag für das Bild zu einem Rezept. Der Server baut den Text selbst aus Name und Zutaten (gekürzt),
+// damit die Function kein freier Bildgenerator ist. Die Szene ist dieselbe wie bei den Bildern der Rezept-Basis.
+const IMAGE_SCENE = "Extreme close-up at a low angle, the dish fills the whole frame, very shallow depth of field with a softly blurred bright kitchen background, bright daylight, texture and steam clearly visible. " +
+  "Photorealistic editorial food photograph, fresh and vibrant natural colours, appetizing home-cooked look. No text, no logos, no hands, no people. Landscape format 4:3.";
+const oneLine = (s, max) => String(s ?? "").replace(/[\u0000-\u001f"]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+export function imagePrompt({ name, ingredients } = {}) {
+  const n = oneLine(name, 80);
+  if (!n) return "";
+  const ings = (Array.isArray(ingredients) ? ingredients : []).map((i) => oneLine(i, 40)).filter(Boolean).slice(0, 15);
+  return "The finished, plated dish \"" + n + "\" (name of a recipe, usually German)" +
+    (ings.length ? ", cooked from these ingredients: " + ings.join(", ") + ". Show it the way this dish is traditionally served." : ".") +
+    " " + IMAGE_SCENE;
+}
+
+// Erstes Bild aus der Antwort des KI-Dienstes: {mimeType, data} oder null
+export function pickImage(data) {
+  for (const c of data?.candidates || []) {
+    for (const p of c?.content?.parts || []) {
+      const d = p?.inlineData;
+      if (d && typeof d.data === "string" && d.data && /^image\/(png|jpeg|webp)$/.test(String(d.mimeType || ""))) return { mimeType: d.mimeType, data: d.data };
+    }
+  }
+  return null;
+}

@@ -87,3 +87,55 @@ test("readErrorText: deutsche Meldungen je Status", () => {
   assert.match(readErrorText(503, ""), /überlastet/);
   assert.match(readErrorText(500, "xyz"), /500.*xyz/);
 });
+
+// REZEPTBILD (mode "image")
+import { imagePrompt, pickImage } from "../api/_shared.js";
+import { imageLimitsFrom, DEFAULT_IMAGE_LIMITS, checkAndCount as checkAndCountBild } from "../api/_limit.js";
+import { istKiBild } from "../src/logic/basisBild.js";
+
+test("imagePrompt: ohne Namen kein Auftrag, Name und Zutaten gekürzt und ohne Zeilenumbrüche", () => {
+  assert.equal(imagePrompt({}), "");
+  assert.equal(imagePrompt({ name: "  \n " }), "");
+  const p = imagePrompt({ name: "Käse\nspätzle \"x\"" + "a".repeat(200), ingredients: ["500 g Mehl", "", 7, "b".repeat(100), ...Array(30).fill("Salz")] });
+  assert.ok(p.startsWith("The finished, plated dish \"Käse spätzle x"));
+  assert.ok(!p.includes("\n"));
+  assert.ok(p.includes("500 g Mehl, 7, " + "b".repeat(40) + ", Salz"));
+  assert.equal(p.split("Salz").length - 1, 12);          // höchstens 15 Zutaten
+  assert.ok(p.includes("Extreme close-up at a low angle"));
+  assert.ok(imagePrompt({ name: "Suppe" }).startsWith("The finished, plated dish \"Suppe\" (name of a recipe, usually German). Extreme"));
+});
+
+test("pickImage: erstes Bild der Antwort, sonst null", () => {
+  assert.equal(pickImage({}), null);
+  assert.equal(pickImage({ candidates: [{ content: { parts: [{ text: "nur Text" }] } }] }), null);
+  assert.equal(pickImage({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "text/html", data: "QUJD" } }] } }] }), null);
+  assert.deepEqual(pickImage({ candidates: [{ content: { parts: [{ text: "x" }, { inlineData: { mimeType: "image/png", data: "QUJD" } }] } }] }), { mimeType: "image/png", data: "QUJD" });
+});
+
+test("Bild-Grenzen: Standardwerte, Umgebungsvariablen und eigene Zähler unter bild/", async () => {
+  assert.deepEqual(imageLimitsFrom({}), DEFAULT_IMAGE_LIMITS);
+  assert.deepEqual(imageLimitsFrom({ AI_LIMIT_BILD_TOTAL: "5", AI_LIMIT_BILD_IP: "2", AI_LIMIT_BILD_UID: "1" }), { total: 5, ip: 2, code: 1, uid: 1 });
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (opts.method === "PATCH") return { ok: true, json: async () => ({}) };
+    return { ok: true, json: async () => (url.includes("/bild/uid/") ? 6 : 1) };
+  };
+  const base = { dbUrl: "https://db.example", secret: "x".repeat(20), limits: DEFAULT_IMAGE_LIMITS, scope: "bild", fetchImpl };
+  const voll = await checkAndCountBild({ ...base, subjects: [{ kind: "uid", id: "u1" }] });
+  assert.deepEqual(voll, { ok: false, reason: "uid" });
+  assert.ok(calls.every((c) => /\/\d{4}-\d{2}-\d{2}\/bild\//.test(c.url)));
+  calls.length = 0;
+  const frei = await checkAndCountBild({ ...base, subjects: [{ kind: "ip", id: "1.2.3.4" }] });
+  assert.deepEqual(frei, { ok: true });
+  const patch = JSON.parse(calls.find((c) => c.opts.method === "PATCH").opts.body);
+  assert.ok(Object.keys(patch).every((k) => k.startsWith("bild/")));
+});
+
+test("istKiBild: erkennt nur Dateien mit dem Namensanfang ki-", () => {
+  const pre = "https://firebasestorage.googleapis.com/v0/b/x.appspot.com/o/fotos%2F" + "A".repeat(32) + "%2F";
+  assert.equal(istKiBild(pre + "ki-0a1b2c3d-1x9.jpg?alt=media&token=t"), true);
+  assert.equal(istKiBild(pre + "0a1b2c3d-1x9.jpg?alt=media&token=t"), false);
+  assert.equal(istKiBild("data:image/jpeg;base64,AAAA"), false);
+  assert.equal(istKiBild(""), false);
+});

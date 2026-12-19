@@ -39,6 +39,12 @@ Antwort bei Fehlern: `{"error": "deutsche Meldung"}` mit passendem Status.
 - **Feste Erzeugungsparameter:** Temperatur und Token-Grenze werden serverseitig aus `mode` abgeleitet und können vom Client nicht frei gesetzt werden.
 - **Fehlertexte:** Rohe Antworten des KI-Dienstes werden nicht durchgereicht, sondern in kurze deutsche Meldungen übersetzt (`readErrorText`).
 
+## Rezeptbild (`mode: "image"`)
+
+Seit 19.12.2026. Body: `{ "mode": "image", "name": "Rezeptname", "ingredients": ["250 g Linsen", …], "code": "…" }`, ohne `messages` und `system`. Den Auftrag für das Bild baut der Server selbst aus Name (höchstens 80 Zeichen) und bis zu 15 Zutaten (je 40 Zeichen) plus der festen Szene der Rezept-Basis (`imagePrompt` in `api/_shared.js`); frei formulierte Aufträge nimmt die Function nicht an. Antwort: `{ "image": { "mimeType": "image/jpeg", "data": "<Base64>" } }`, Format 4:3, rund 1 MB. Dauer etwa 10 bis 20 Sekunden (`maxDuration` 60).
+
+Bilder haben eigene Tageszähler unter `aiUsage/<…>/<Tag>/bild/…` (gleiche Regel, keine Änderung in der Console nötig): 40 insgesamt, 10 je IP, 6 je Nutzer-ID. Ein Bild kostet ein Vielfaches einer Textanfrage (Größenordnung 3 bis 4 Cent); mit den Standardgrenzen sind das höchstens rund 1,50 € am Tag. Die App verkleinert das Bild und legt es beim Speichern des Rezepts wie ein eigenes Foto ab; der Dateiname beginnt mit `ki-`, daran hängt der Hinweis „KI-generiert“ (`istKiBild` in `src/logic/basisBild.js`). Fällt die Ablage aus und das Bild landet als Base64 in der Datenbank, oder wandert es über die Kochbuch-Datei in einen anderen Plan, fehlt der Hinweis.
+
 ## Kostendeckel (Tageszähler)
 
 Zusätzlich zur Drossel je Minute zählt `api/_limit.js` jede KI-Anfrage je Tag (UTC), und zwar über alle Serverinstanzen hinweg. Die Zähler liegen in der eigenen Realtime Database unter `aiUsage/<SHA-256 von AI_LIMIT_SECRET>/<Tag>/…`; IP, Nutzer-ID und Plan-Code stehen dort nur als Hash. Ist eine Grenze erreicht, antwortet die Function mit 429 und ruft die KI nicht auf.
@@ -127,6 +133,7 @@ Grenzen des Deckels:
 | `GEMINI_API_KEY` | Schlüssel für den KI-Dienst. Wird in den Vercel-Projekteinstellungen gesetzt; danach neu deployen. Fehlt er, antwortet die Function mit 500 und dem Text `GEMINI_API_KEY not configured`, den der Client als Konfigurationshinweis erkennt. |
 | `AI_LIMIT_SECRET` | Geheimnis für den Zählerpfad des Kostendeckels (mindestens 16 Zeichen). Fehlt es, ist der Deckel aus. |
 | `AI_LIMIT_TOTAL`, `AI_LIMIT_IP`, `AI_LIMIT_UID`, `AI_LIMIT_CODE` | Optionale Tagesgrenzen, Standard 300 / 60 / 50 / 50. |
+| `AI_LIMIT_BILD_TOTAL`, `AI_LIMIT_BILD_IP`, `AI_LIMIT_BILD_UID` | Optionale Tagesgrenzen für Rezeptbilder, Standard 40 / 10 / 6. |
 | `ZAHLEN_PASSWORT` | Passwort der Zahlen-Seite `/api/zahlen` (mindestens 12 Zeichen), siehe `docs/MESSUNG.md`. Fehlt es, ist die Seite aus. |
 
 Für lokale Entwicklung reicht `vercel dev` mit einer `.env`-Datei, die den Schlüssel enthält. Die Datei gehört nicht ins Repository.

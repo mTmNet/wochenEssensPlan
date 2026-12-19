@@ -15,3 +15,6 @@ export const basisBild = (name) => {
   const n = String(name||"").trim().toLowerCase();
   return n && NAMEN.has(n) ? "/rezepte/"+bildSlug(n)+".webp" : "";
 };
+
+// Eigenes Rezeptbild, das die KI erzeugt hat: Die Datei in der Ablage heißt "ki-<Prüfwert>.jpg" (siehe storePhoto in src/fb.js).
+export const istKiBild = (url) => /%2Fki-[0-9a-f]{8}-[0-9a-z]+\.(jpg|png|webp)(\?|$)/.test(String(url||""));
