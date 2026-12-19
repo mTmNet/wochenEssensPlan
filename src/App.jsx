@@ -15,6 +15,7 @@ import { newShopId, makeShopItem, shoppingList, nextOrder, migrateShopping, grou
 import { shopCat, ingKey, parseIng } from "./logic/ingredients.js";
 import { exportCookbook, cookbookFileName, recipeFileName, parseCookbook, planImport } from "./logic/cookbook.js";
 import { CLASSICS } from "./classics.js";
+import { pushBack, runBack, onBackCount } from "./back.js";
 import Join from "./views/Join.jsx";
 import Shell from "./views/Shell.jsx";
 import Heute from "./views/Heute.jsx";
@@ -99,7 +100,6 @@ export default function App() {
   const syncTimer    = useRef(null);
   const exitArmedRef = useRef(false);
   const handleBackRef= useRef(()=>false);
-  const backHandlers = useRef([]);        // von Ansichten registrierte Schliess-Handler (Dialoge, Menue)
   const editingRef   = useRef({shop:false,recipe:false}); // offene Eingaben: der Teil wird nicht vom Server ueberschrieben
   const pendingRef   = useRef(0);         // Anzahl laufender eigener Schreibvorgaenge
   const dirtyRef     = useRef(new Set()); // Teile, deren letztes Schreiben scheiterte: der Poll laedt sie unabhaengig vom Zeitstempel nach
@@ -1058,19 +1058,37 @@ export default function App() {
   // ZURUECK-TASTE: schliesst die oberste offene Ebene statt aus der App zu fliegen.
   // Ansichten registrieren eigene Dialoge (Woche abschliessen, Menue, Wochenplan-Auswahl) ueber registerBackHandler.
   // handleBackRef wird bei jedem Render aktualisiert, damit der popstate-Listener immer den aktuellen Zustand sieht.
-  const registerBackHandler=useCallback((fn)=>{ backHandlers.current.push(fn); return ()=>{ backHandlers.current=backHandlers.current.filter(f=>f!==fn); }; },[]);
+  const registerBackHandler=useCallback((fn)=>pushBack(fn),[]);
+  const [backCount,setBackCount]=useState(0);
+  useEffect(()=>onBackCount(setBackCount),[]);
   handleBackRef.current=()=>{
-    for(let i=backHandlers.current.length-1;i>=0;i--){ if(backHandlers.current[i]()) return true; }
+    if(runBack()) return true;
     if(rateAfterCook){ setRateAfterCook(false); return true; }
     if(cookMode){ setCookMode(false); return true; }
     if(editMode){ setEditMode(false); setEditData(null); return true; }
+    if(editShopId!==null){ setEditShopId(null); setEditShopText(""); return true; }
     if(detailRecipe){ setDetailRecipe(null); return true; }
     return false;
   };
+  // Zwei Sorten Eintraege im Browser-Verlauf: {wp:1} = Grundeintrag der App (faengt "Zurueck" fuer den Doppel-Druck ab),
+  // {wp:2} = Eintrag fuer eine offene Ebene. Der Ebenen-Eintrag entsteht beim Oeffnen, also direkt nach einem Antippen:
+  // Browser ueberspringen bei "Zurueck" Eintraege, die eine Seite ohne Antippen angelegt hat, dann schloesse sich
+  // die App statt der offenen Eingabe (Kevin, 19.12.: Zurueck soll ueberall wie "Abbrechen" wirken).
+  const layerOpen=!!(backCount>0||rateAfterCook||cookMode||editMode||editShopId!==null||detailRecipe);
+  const layerEntryRef=useRef(false);   // liegt gerade ein {wp:2}-Eintrag im Verlauf?
+  const skipPopRef=useRef(false);      // naechstes popstate stammt von unserem eigenen history.back()
   useEffect(()=>{
     if(screen!=="app") return;
-    window.history.pushState({wp:1},"");        // Puffer-Eintrag, damit der erste Zurueck-Druck abgefangen wird
+    if(layerOpen&&!layerEntryRef.current){ layerEntryRef.current=true; window.history.pushState({wp:2},""); }
+    else if(!layerOpen&&layerEntryRef.current){ layerEntryRef.current=false; skipPopRef.current=true; window.history.back(); }   // per Knopf geschlossen: Eintrag wieder abbauen
+  },[layerOpen,screen]);
+  useEffect(()=>{
+    if(screen!=="app") return;
+    skipPopRef.current=false; layerEntryRef.current=false;
+    window.history.pushState({wp:1},"");        // Grundeintrag, damit "Zurueck" auf der Hauptansicht abgefangen wird
     const onPop=()=>{
+      if(skipPopRef.current){ skipPopRef.current=false; return; }
+      if(layerEntryRef.current){ layerEntryRef.current=false; handleBackRef.current(); return; }   // vom Ebenen-Eintrag zurueck auf den Grundeintrag
       if(handleBackRef.current()){
         window.history.pushState({wp:1},"");     // Ebene geschlossen -> Falle neu scharf machen
         return;
