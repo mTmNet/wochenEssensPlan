@@ -5,7 +5,7 @@ import DishImage from "../components/DishImage.jsx";
 import { CATS, CUISINE_LIST, TAGS, CAT_COLORS } from "../data.js";
 import { basisBild } from "../logic/basisBild.js";
 import { recName, recCat, recKey, sortRecipeKeys, cookedLabel, cookedCount, recTags, isKids, isQuick } from "../logic/recipes.js";
-import { compressImageToBase64 } from "../ai.js";
+import { compressImageToBase64, callAIImage, kiErrText } from "../ai.js";
 
 const SORTS=[{id:"cooked",label:"Zuletzt gekocht"},{id:"best",label:"Beste"},{id:"new",label:"Neu"},{id:"az",label:"A–Z"}];
 
@@ -36,6 +36,28 @@ export default function Recipes({state,api}){
   const [addOpen,setAddOpen]=useState(false);            // Import-Bereich eingeklappt, bis "+ Rezept hinzufügen" getippt wird
   useEffect(()=>{ if(!preview||!registerBackHandler) return; return registerBackHandler(()=>{ setPreview(null); return true; }); },[preview]);
   const fileRef=useRef(null);
+  // KI-Bild zum erkannten Rezept (auf Wunsch, vor dem Speichern): {blob, url} | null
+  const [kiBild,setKiBild]=useState(null);
+  const [kiBusy,setKiBusy]=useState(false);
+  const [kiErr,setKiErr]=useState("");
+  const kiLauf=useRef(0);
+  useEffect(()=>()=>{ if(kiBild&&kiBild.url) URL.revokeObjectURL(kiBild.url); },[kiBild]);
+  useEffect(()=>{ if(!extracted){ kiLauf.current++; setKiBild(null); setKiErr(""); setKiBusy(false); } },[extracted]);   // anderes oder kein Rezept: Bild verwerfen
+  const makeKiBild=async()=>{
+    if(kiBusy||!extracted||!String(extracted.name||"").trim()) return;
+    const lauf=++kiLauf.current;
+    setKiBusy(true); setKiErr("");
+    try{
+      const blob=await callAIImage({name:String(extracted.name).trim(),ingredients:(extracted.ingredients||[]).filter(Boolean),code:state.code});
+      if(lauf!==kiLauf.current) return;
+      setKiBild({blob,url:URL.createObjectURL(blob)});
+    }catch(e){
+      if(lauf!==kiLauf.current) return;
+      const m=e&&e.message?e.message:"";
+      setKiErr(kiErrText(m)||m||"Das Bild konnte nicht erzeugt werden. Bitte erneut versuchen.");
+    }
+    setKiBusy(false);
+  };
   useEffect(()=>()=>{ if(img&&img.previewUrl) URL.revokeObjectURL(img.previewUrl); },[img]);
 
   const dn=(k)=>recName(recipes[k],k);
@@ -64,7 +86,7 @@ export default function Recipes({state,api}){
     }
   };
   const doSave=async(opts)=>{
-    const r=await saveExtracted(opts);
+    const r=await saveExtracted(kiBild?{...opts,image:kiBild.blob}:opts);
     if(r===true){ setRecipeText(""); clearImg(); }
   };
   const doAdopt=async(c)=>{ setAdopting(c.name); await adoptClassic(c); setAdopting(""); };
@@ -206,6 +228,21 @@ export default function Recipes({state,api}){
                   </div>
                 ))}
                 <button onClick={()=>setExtracted(r=>({...r,steps:(r.steps||[]).concat([""])}))} style={{...btn("ghost"),marginTop:"6px",padding:"8px 12px",letterSpacing:"0.5px",borderRadius:"6px"}}>+ Schritt</button>
+                {/* Auf Wunsch ein Bild von der KI: erst ansehen, gespeichert wird es mit dem Rezept */}
+                <div style={{...lbl,margin:"14px 0 5px"}}>Bild</div>
+                {kiBild&&(
+                  <div style={{position:"relative",borderRadius:"6px",overflow:"hidden",marginBottom:"6px",background:C.shade}}>
+                    <img src={kiBild.url} alt={"KI-Bild zu "+extracted.name} style={{width:"100%",aspectRatio:"4 / 3",objectFit:"cover",display:"block",opacity:kiBusy?0.5:1}} />
+                    <div style={{position:"absolute",top:"3px",left:"50%",transform:"translateX(-50%)",background:"rgba(0,0,0,0.4)",color:"rgba(255,255,255,0.75)",fontSize:"9px",letterSpacing:"0.5px",padding:"1px 5px",borderRadius:"3px",fontFamily:SF,whiteSpace:"nowrap",pointerEvents:"none"}}>KI-generiert</div>
+                  </div>
+                )}
+                <div style={{display:"flex",gap:"8px"}}>
+                  <button onClick={makeKiBild} disabled={kiBusy} style={{...btn("ghost"),flex:1,letterSpacing:"0.5px",borderRadius:"6px",opacity:kiBusy?0.6:1}}>{kiBusy?"Bild wird erzeugt …":kiBild?"Anderes Bild erzeugen":"Bild mit KI erzeugen"}</button>
+                  {kiBild&&!kiBusy&&<button onClick={()=>setKiBild(null)} style={{...btn("ghost"),letterSpacing:"0.5px",borderRadius:"6px"}}>Ohne Bild</button>}
+                </div>
+                {kiBusy&&<div style={{fontSize:"12px",color:C.muted,lineHeight:"1.5",marginTop:"5px"}}>Das dauert etwa 10 bis 20 Sekunden.</div>}
+                {kiErr&&<div role="alert" style={{fontSize:"13px",color:C.accent,lineHeight:"1.5",marginTop:"5px"}}>{kiErr}</div>}
+                {!kiBild&&!kiBusy&&!kiErr&&<div style={{fontSize:"12px",color:C.muted,lineHeight:"1.5",marginTop:"5px"}}>Freiwillig. Die KI erzeugt ein Bild aus Name und Zutaten; du siehst es, bevor du speicherst. Ein eigenes Foto kannst du später im Rezept hinzufügen.</div>}
                 {/* Speichern; bei vorhandenem Namen: ersetzen (Bewertung, Notizen, Kochhistorie bleiben) oder als Kopie */}
                 {existsName?(
                   <div style={{marginTop:"14px",padding:"10px 12px",border:"1px solid "+C.accent,background:C.abg}}>
@@ -218,7 +255,8 @@ export default function Recipes({state,api}){
                 ):(
                   <button onClick={()=>doSave({})} style={{...btn("primary"),width:"100%",marginTop:"14px",padding:"12px",letterSpacing:"0.5px",background:savedMsg?C.ok:C.accent,transition:"background 0.3s",borderRadius:"6px"}}>{savedMsg?"Gespeichert":extracted.ai?"Ins Kochbuch & öffnen":"Rezept speichern"}</button>
                 )}
-                {extracted.ai&&<button onClick={()=>setExtracted(null)} style={{...btn("ghost"),width:"100%",marginTop:"6px",letterSpacing:"0.5px",borderRadius:"6px"}}>Verwerfen</button>}
+                {/* Nicht speichern: KI-Vorschlag verwerfen bzw. erkanntes Rezept abbrechen (eingefügter Text und Foto bleiben stehen) */}
+                {!savedMsg&&<button onClick={()=>setExtracted(null)} style={{...btn("ghost"),width:"100%",marginTop:"6px",letterSpacing:"0.5px",borderRadius:"6px"}}>{extracted.ai?"Verwerfen":"Abbrechen"}</button>}
               </div>
             )}
 

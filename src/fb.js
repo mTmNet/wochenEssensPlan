@@ -91,13 +91,14 @@ export const contentName = (s) => {
 };
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 // Foto (Data-URL) ablegen. Liefert den Link zur Datei oder "" (dann bleibt das Foto wie bisher in der Datenbank).
-export const storePhoto = async (code, dataUrl) => {
+// opts.ki: von der KI erzeugtes Bild; der Dateiname beginnt dann mit "ki-", daran erkennt die App den Hinweis "KI-generiert".
+export const storePhoto = async (code, dataUrl, opts) => {
   if (!ablage.ready() || !isDataUrl(dataUrl)) return "";
   const p = parseDataUrl(dataUrl);
   if (!p || !EXT[p.mime]) return "";
   const key = await planFileKey(code);
   if (!key) return "";
-  const path = "fotos/" + key + "/" + contentName(dataUrl) + "." + EXT[p.mime];
+  const path = "fotos/" + key + "/" + (opts && opts.ki ? "ki-" : "") + contentName(dataUrl) + "." + EXT[p.mime];
   const up = await ablage.uploadOnce(path, p.bytes, p.mime);
   return up.ok && up.token ? ablage.url(path, up.token) : "";
 };

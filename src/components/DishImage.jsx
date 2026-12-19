@@ -2,9 +2,9 @@ import { useState } from "react";
 import { C, SER, SF } from "../theme.js";
 import { CAT_COLORS } from "../data.js";
 import { recCat } from "../logic/recipes.js";
-import { basisBild } from "../logic/basisBild.js";
+import { basisBild, istKiBild } from "../logic/basisBild.js";
 
-// BILD ZUM GERICHT - eigenes Foto, sonst das mitgelieferte Bild der Rezept-Basis (Hinweis "KI-generiert"),
+// BILD ZUM GERICHT - eigenes Foto (von der KI erzeugte mit Hinweis "KI-generiert"), sonst das mitgelieferte Bild der Rezept-Basis (Hinweis "KI-generiert"),
 // sonst ruhige Platzhalterkachel (Rubrik-Farbe, Anfangsbuchstabe, Name).
 export default function DishImage({name,rec,img,height=150,children,style,dim=false,compact=false,minimal=false}){
   const [loaded,setLoaded]=useState(false);
@@ -27,7 +27,7 @@ export default function DishImage({name,rec,img,height=150,children,style,dim=fa
             </div>}
           </div>
         )}
-      {basis&&<div style={{position:"absolute",top:"3px",left:"50%",transform:"translateX(-50%)",background:"rgba(0,0,0,0.4)",color:"rgba(255,255,255,0.75)",fontSize:"9px",letterSpacing:"0.5px",padding:"1px 5px",borderRadius:"3px",fontFamily:SF,whiteSpace:"nowrap",pointerEvents:"none"}}>KI-generiert</div>}
+      {(basis||istKiBild(img))&&<div style={{position:"absolute",top:"3px",left:"50%",transform:"translateX(-50%)",background:"rgba(0,0,0,0.4)",color:"rgba(255,255,255,0.75)",fontSize:"9px",letterSpacing:"0.5px",padding:"1px 5px",borderRadius:"3px",fontFamily:SF,whiteSpace:"nowrap",pointerEvents:"none"}}>KI-generiert</div>}
       {children}
     </div>
   );

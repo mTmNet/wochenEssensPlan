@@ -18,6 +18,7 @@ node tests/e2e/race-v2.mjs                        # Zwei Geräte, Nebenläufigke
 node tests/e2e/einzelexport.mjs                   # Einzelnes Rezept als Datei (Menü ⋯ der Rezept-Seite), Laden in einem neuen Plan
 node tests/e2e/vorrat-sprung.mjs                   # Vorrat: „✓ ist noch da“ lässt Zeile und Ansicht an ihrem Platz
 node tests/e2e/zurueck.mjs                         # Zurück-Taste des Handys schließt offene Dialoge und Eingaben wie „Abbrechen“
+node tests/e2e/ki-bild.mjs                         # Rezept-Import: „Bild mit KI erzeugen“, Vorschau, Speichern, „Abbrechen“; mit VITE_FB_API_KEY=TEST
 VOICE_WAV=… VOICE_WAV2=… node tests/e2e/voice.mjs  # Spracheingabe: Einkaufsliste und Vorrat-Netz, Mikrofon aus einer WAV-Datei; REAL_KI=1 fragt die echte KI
 ```
 

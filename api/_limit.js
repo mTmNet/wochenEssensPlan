@@ -6,6 +6,8 @@
 import { createHash } from "node:crypto";
 
 export const DEFAULT_LIMITS = { total: 300, ip: 60, code: 50, uid: 50 };
+// Rezeptbilder kosten je Stück ein Vielfaches einer Textanfrage und haben deshalb eigene, engere Tageszähler (scope "bild")
+export const DEFAULT_IMAGE_LIMITS = { total: 40, ip: 10, code: 6, uid: 6 };
 
 const toInt = (v, fallback) => {
   const n = parseInt(String(v ?? "").trim(), 10);
@@ -21,6 +23,17 @@ export const limitsFrom = (env = {}) => {
     ip: toInt(env.AI_LIMIT_IP, DEFAULT_LIMITS.ip),
     code,
     uid: toInt(env.AI_LIMIT_UID, code),
+  };
+};
+
+// Grenzwerte für Rezeptbilder (AI_LIMIT_BILD_TOTAL, AI_LIMIT_BILD_IP, AI_LIMIT_BILD_UID), sonst die Standardwerte
+export const imageLimitsFrom = (env = {}) => {
+  const uid = toInt(env.AI_LIMIT_BILD_UID, DEFAULT_IMAGE_LIMITS.uid);
+  return {
+    total: toInt(env.AI_LIMIT_BILD_TOTAL, DEFAULT_IMAGE_LIMITS.total),
+    ip: toInt(env.AI_LIMIT_BILD_IP, DEFAULT_IMAGE_LIMITS.ip),
+    code: uid,
+    uid,
   };
 };
 
@@ -52,21 +65,23 @@ const withTimeout = (ms) => (typeof AbortSignal !== "undefined" && AbortSignal.t
 
 // Prüft die Tagesgrenzen und zählt die Anfrage.
 // subjects: [{kind:"ip"|"code"|..., id}] - Einträge ohne id oder ohne Grenze für ihre Art werden übersprungen.
+// scope: eigener Satz Zähler unter <Tag>/<scope>/... (z. B. "bild"), unabhängig von den allgemeinen Zählern.
 // Rückgabe: {ok:true} | {ok:false, reason:"total"|<kind>} | {ok:true, skipped:"..."} (nicht eingerichtet oder Speicher gestört).
 // Ist der Speicher nicht erreichbar, wird durchgelassen: echte Nutzer sollen nicht an einer Firebase-Störung hängen,
 // die harte Kostengrenze bleibt die Budget-Sperre bei Google.
-export async function checkAndCount({ dbUrl, secret, limits = DEFAULT_LIMITS, subjects = [], fetchImpl = fetch, now = Date.now } = {}) {
+export async function checkAndCount({ dbUrl, secret, limits = DEFAULT_LIMITS, subjects = [], scope = "", fetchImpl = fetch, now = Date.now } = {}) {
   if (!dbUrl || !validSecret(secret)) return { ok: true, skipped: "nicht eingerichtet" };
+  const pre = /^[a-z]{1,12}$/.test(scope) ? scope + "/" : "";
   const root = String(dbUrl).replace(/\/+$/, "") + "/aiUsage/" + secretPath(secret);
   const day = dayKey(now());
   const base = root + "/" + day;
 
   // Zähler dieser Anfrage: Pfad relativ zum Tag, Grenze, Grund bei Überschreitung
-  const counters = [{ path: "total", max: limits.total, reason: "total" }];
+  const counters = [{ path: pre + "total", max: limits.total, reason: "total" }];
   for (const s of subjects) {
     const max = limits[s?.kind];
     if (!s || !s.id || !Number.isFinite(max)) continue;
-    counters.push({ path: s.kind + "/" + hashId(s.id, secret), max, reason: s.kind });
+    counters.push({ path: pre + s.kind + "/" + hashId(s.id, secret), max, reason: s.kind });
   }
 
   try {

@@ -1,10 +1,15 @@
 // Vercel-Function: leitet KI-Anfragen weiter, der Schlüssel bleibt auf dem Server
-import { pickGeneration, originAllowed, makeRateLimiter, toGeminiContents, readErrorText } from "./_shared.js";
-import { checkAndCount, limitStatus, limitsFrom, limitSubjects, limitMessage } from "./_limit.js";
+import { pickGeneration, originAllowed, makeRateLimiter, toGeminiContents, readErrorText, imagePrompt, pickImage } from "./_shared.js";
+import { checkAndCount, limitStatus, limitsFrom, imageLimitsFrom, limitSubjects, limitMessage } from "./_limit.js";
 import { bearer, verifyIdToken } from "./_token.js";
 
 const MAX_BODY = 6 * 1024 * 1024; // 6 MB
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+// Rezeptbild (mode "image"): dasselbe Bildmodell wie bei den Bildern der Rezept-Basis
+const IMAGE_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent";
+
+// Ein Bild braucht deutlich länger als eine Textantwort
+export const config = { maxDuration: 60 };
 
 // Drossel lebt je Instanz (kalter Start setzt sie zurück), nicht global
 const allow = makeRateLimiter({ max: 20, windowMs: 60000 });
@@ -54,12 +59,48 @@ export default async function handler(req, res) {
   }
 
   const { system, messages, mode } = payload;
+  const uid = await verifyIdToken(bearer(req.headers), PROJECT_ID);
+
+  // REZEPTBILD: Bild zu einem Rezept erzeugen (Name und Zutaten kommen vom Gerät, den Auftrag baut der Server)
+  if (mode === "image") {
+    const prompt = imagePrompt({ name: payload.name, ingredients: payload.ingredients });
+    if (!prompt) return res.status(400).json({ error: "Es fehlt der Rezeptname." });
+    // eigene, engere Tagesgrenzen für Bilder
+    const imgLimit = await checkAndCount({
+      dbUrl: process.env.AI_LIMIT_DB_URL || LIMIT_DB,
+      secret: process.env.AI_LIMIT_SECRET,
+      limits: imageLimitsFrom(process.env),
+      subjects: limitSubjects({ ip: clientIp(req), uid, code: payload.code }),
+      scope: "bild",
+    });
+    if (!imgLimit.ok) {
+      return res.status(429).json({ error: limitMessage(imgLimit.reason, "Das Rezept kannst du trotzdem speichern und später ein eigenes Foto hinzufügen.") });
+    }
+    try {
+      const response = await fetch(IMAGE_ENDPOINT + "?key=" + apiKey, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:3" } },
+        }),
+      });
+      if (!response.ok) {
+        return res.status(response.status).json({ error: readErrorText(response.status, await response.text()) });
+      }
+      const image = pickImage(await response.json());
+      if (!image) return res.status(422).json({ error: "Die KI hat kein Bild geliefert. Bitte erneut versuchen." });
+      return res.status(200).json({ image });
+    } catch (error) {
+      return res.status(500).json({ error: "Fehler: " + error.message });
+    }
+  }
+
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: "Es fehlen Nachrichten (messages)." });
   }
 
   // Tagesgrenzen über alle Instanzen: insgesamt, je IP, je Nutzer-ID (ohne gültigen Anmelde-Nachweis: je Plan-Code)
-  const uid = await verifyIdToken(bearer(req.headers), PROJECT_ID);
   const limit = await checkAndCount({
     dbUrl: process.env.AI_LIMIT_DB_URL || LIMIT_DB,
     secret: process.env.AI_LIMIT_SECRET,

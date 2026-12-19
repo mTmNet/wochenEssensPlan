@@ -2,12 +2,13 @@
 // Bilder: eigenes Foto, sonst Bild der Rezept-Basis ("KI-generiert"), sonst Platzhalterband (Rubrik-Farbe, Anfangsbuchstabe)
 import { CATS, CAT_COLORS } from "./data.js";
 import { recCat, recName } from "./logic/recipes.js";
-import { basisBild } from "./logic/basisBild.js";
+import { basisBild, istKiBild } from "./logic/basisBild.js";
 
 const esc = (s) => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 // Bild oder Platzhalterband zum Rezept
 const imgHTML = (key, rec, title, customImg, cls) => {
   const cl = cls ? ' class="'+cls+'"' : '';
+  if(customImg&&istKiBild(customImg)) return '<div class="symb"><img'+cl+' src="'+customImg+'" alt="'+esc(title)+'" onerror="this.parentNode.style.display=\'none\'"><span class="ki">KI-generiert</span></div>';
   if(customImg) return '<img'+cl+' src="'+customImg+'" alt="'+esc(title)+'" onerror="this.style.display=\'none\'">';
   // Druckfenster hat keine eigene Adresse, deshalb absolute URL
   const basis = basisBild(title) || basisBild(key);

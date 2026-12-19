@@ -708,7 +708,7 @@ export default function App() {
 
   // Erkanntes Rezept / KI-Vorschlag ins Kochbuch uebernehmen.
   // Gibt es den Namen schon (Import), entscheidet die Ansicht: opts.replace (Bewertung, Notizen, Kochhistorie bleiben) oder opts.copy.
-  // Liefert true, wenn gespeichert wurde, "exists", wenn eine Entscheidung noetig ist.
+  // Liefert true, wenn gespeichert wurde, "exists", wenn eine Entscheidung noetig ist. opts.image: erzeugtes KI-Bild (Blob).
   const saveExtracted=async(opts)=>{
     const o=opts||{};
     if(!extracted||!extracted.name)return false;
@@ -723,6 +723,7 @@ export default function App() {
       servings:parseInt(extracted.servings,10)||4,minutes:parseInt(extracted.minutes,10)||null,tags:(extracted.tags||[]).filter(t=>TAGS.some(x=>x.id===t)),
     },{keepMeta:exists&&o.replace});
     if(!key)return false;
+    if(o.image) await uploadImage(key,o.image,{ki:true});   // beim Speichern gewünschtes KI-Bild als Rezeptbild ablegen
     if(extracted.ai){ setExtracted(null); openRecipe(key); return true; }   // KI-Vorschlag: direkt zum Rezept (Kochmodus)
     setSavedMsg(true);
     setTimeout(()=>{setSavedMsg(false);setExtracted(null);},2000);
@@ -955,7 +956,8 @@ export default function App() {
   };
 
   // EIGENES REZEPTBILD hochladen / zuruecksetzen (recipeImages/<CODE>/<recKey>)
-  const uploadImage=async(key,file)=>{
+  // opts.ki: von der KI erzeugtes Bild (Datei bekommt den Namensanfang "ki-", die App zeigt dann "KI-generiert")
+  const uploadImage=async(key,file,opts)=>{
     if(!file||!key)return false;
     try{
       const c=await compressImageToBase64(file,{maxEdge:900,quality:0.72});
@@ -965,7 +967,7 @@ export default function App() {
       const code=codeRef.current, old=images[key];
       setImages(prev=>({...prev,[key]:dataUrl}));
       // Datei in die Ablage (Cloud Storage); geht das nicht, bleibt das Foto wie bisher in der Datenbank
-      const url=await storePhoto(code,dataUrl), value=url||dataUrl;
+      const url=await storePhoto(code,dataUrl,opts), value=url||dataUrl;
       if(url) setImages(prev=>prev[key]===dataUrl?{...prev,[key]:url}:prev);
       const ok=await fbPatch("recipeImages/"+code,{[key]:value});
       if(ok&&old&&old!==value) removePhoto(old);
