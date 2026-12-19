@@ -9,6 +9,7 @@ import VorratGraph from "./VorratGraph.jsx";
 import { groupOf } from "../logic/graph.js";
 import Modal from "../components/Modal.jsx";
 import Icon from "../components/Icon.jsx";
+import { useBackClose } from "../back.js";
 
 // VORRAT - eine Liste aus drei Quellen: Haushaltsbuch (automatisch), Speisekammer-Foto (KI) und Hand.
 // Ohne Haushaltsbuch kommen abgehakte Posten der Einkaufsliste dazu (Herkunft "Einkauf").
@@ -33,6 +34,9 @@ export default function Vorrat({state,api}){
   const [group,setGroup]=useState("");
   const [scan,setScan]=useState(null);          // {busy, err, items:[{name,sub,on}]}
   const [mode,setModeRaw]=useState(loadMode);   // "list" | "graph"
+  // Zurueck-Taste des Handys: Zeilen-Menue bzw. Foto-Ergebnis schliessen wie "Verwerfen"
+  useBackClose(!!menu,()=>setMenu(""));
+  useBackClose(!!scan&&!scan.busy,()=>setScan(null));
   const setMode=(m)=>{ setModeRaw(m); saveMode(m); };
   const fileRef=useRef(null);
   const perm=stock.filter(s=>s.permanent);

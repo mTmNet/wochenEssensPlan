@@ -5,6 +5,7 @@ import { splitQty, joinQty, qtyUnits, readQty, applyQty, itemCat, QTY_UNITS } fr
 import { shopCat } from "../logic/ingredients.js";
 import { useHoldToTalk } from "../voice.js";
 import Icon from "../components/Icon.jsx";
+import { useBackClose } from "../back.js";
 
 // MENGENAUSWAHL zu einem Posten: Zahl und Einheit antippen oder frei eintippen; jede Auswahl wird sofort gespeichert.
 // Die Menge steht vorn im Text des Postens ("200 g Käse"), wie bei den Zutaten aus Rezepten.
@@ -60,6 +61,9 @@ export default function Shopping({state,api}){
   const setHeardAt=(i,patch)=>setHeard(prev=>prev.map((h,j)=>j===i?{...h,...patch}:h));
   const [qtyOpen,setQtyOpen]=useState(null);   // {id, top}: Mengenauswahl offen; top = gerade eingetippt, steht unter der Eingabe
   const [customItem,setCustomItem]=useState("");
+  // Zurueck-Taste des Handys: Pruefkarte der Spracheingabe bzw. Mengenauswahl schliessen wie "Verwerfen"
+  useBackClose(!!qtyOpen,()=>setQtyOpen(null));
+  useBackClose(!!heard,()=>setHeard(null));
   const [showBasics,setShowBasics]=useState(false);
   const total=shopMain.length;
   const checkedCount=shopMain.filter(x=>x.checked).length+shopBasics.filter(x=>x.checked).length;

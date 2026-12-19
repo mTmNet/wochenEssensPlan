@@ -7,6 +7,7 @@ import { getThemeMode, setThemeMode, ACCENTS, getAccent, setAccent } from "../th
 import Toast from "../components/Toast.jsx";
 import { FeedbackButton, FeedbackDialog } from "../Feedback.jsx";
 import { callAI } from "../ai.js";
+import { useBackClose } from "../back.js";
 
 // FEEDBACK: Namen der Ansichten, damit die KI das Feedback dem richtigen Teil der App zuordnet
 const FEEDBACK_ORT = {heute:"Heute",vorrat:"Vorrat",recipes:"Rezepte",shopping:"Einkauf",plan:"Plan"};
@@ -46,6 +47,7 @@ export default function Shell({state,api,children}){
   const [feedbackOpen,setFeedbackOpen]=useState(false);   // Dialog "Feedback" (gelber Knopf im Kopf)
   const menuRef=useRef(null);
   // Zurueck-Taste und Tipp daneben schliessen das Menue
+  useBackClose(feedbackOpen,()=>setFeedbackOpen(false));   // Zurueck-Taste schliesst das Feedback wie "Abbrechen"
   useEffect(()=>{ if(!menuOpen) return; return registerBackHandler(()=>{ setMenuOpen(false); return true; }); },[menuOpen]);
   useEffect(()=>{
     if(!menuOpen) return;

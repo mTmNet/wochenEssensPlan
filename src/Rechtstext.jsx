@@ -1,10 +1,12 @@
 // RECHTSTEXT ANZEIGEN - Impressum oder Datenschutzerklärung als eigene Ebene über allem (Inhalt aus src/rechtliches.js).
 // Gleiche Datei in beiden Repos. Farben über die CSS-Variablen beider Apps, damit Hell und Dunkel stimmen.
 import { impressum, datenschutz } from "./rechtliches.js";
+import { useBackClose } from "./back.js";
 
 const SANS = "system-ui,-apple-system,Helvetica Neue,Arial,sans-serif";
 
 export default function Rechtstext({ art, onClose }) {
+  useBackClose(true, () => onClose());   // Zurueck-Taste des Handys schliesst den Text
   const titel = art === "impressum" ? "Impressum" : "Datenschutzerklärung";
   const teile = art === "impressum" ? impressum() : datenschutz();
   const text = { fontSize: "14px", color: "var(--c-text)", lineHeight: "1.6", margin: "0 0 10px", whiteSpace: "pre-line" };
