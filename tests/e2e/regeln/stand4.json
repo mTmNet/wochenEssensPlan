@@ -1,0 +1,182 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "plans": {
+      "$code": {
+        ".read": "auth != null && root.child('members/' + $code + '/' + auth.uid).exists()",
+        ".write": "auth != null && root.child('members/' + $code + '/' + auth.uid).exists()"
+      }
+    },
+    "recipeImages": {
+      "$key": {
+        ".read": "!$key.matches(/^[A-Z0-9]{6,16}$/) || (auth != null && root.child('members/' + $key + '/' + auth.uid).exists())",
+        ".write": "auth != null && root.child('members/' + $key + '/' + auth.uid).exists()"
+      }
+    },
+    "globalRecipes": {
+      ".read": true,
+      ".write": false
+    },
+    "members": {
+      "$code": {
+        ".read": "auth != null && data.child(auth.uid).exists()",
+        ".write": "auth != null && data.child(auth.uid).exists() && !newData.exists()",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && $code.matches(/^[A-Z0-9]{6,16}$/)",
+          ".validate": "newData.hasChildren(['name', 'since']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('since').isString() && newData.child('since').val().length === 10"
+        }
+      }
+    },
+    "aiUsage": {
+      "$secret": {
+        ".read": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".validate": "newData.hasChildren()",
+        "$day": {
+          ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren()",
+          "total": {
+            ".validate": "newData.isNumber()"
+          },
+          "ip": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "uid": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "code": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "probe": {
+            ".validate": "newData.isNumber()"
+          },
+          "bild": {
+            ".validate": "newData.hasChildren()",
+            "total": {
+              ".validate": "newData.isNumber()"
+            },
+            "ip": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "uid": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "code": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "activity": {
+      "$secret": {
+        ".read": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".validate": "newData.hasChildren()",
+        "u": {
+          ".validate": "newData.hasChildren()",
+          "$h": {
+            ".validate": "$h.length === 24 && newData.hasChildren(['f', 'l'])",
+            "f": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "l": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "s": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "d": {
+          ".validate": "newData.hasChildren()",
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          }
+        },
+        "e": {
+          ".validate": "newData.hasChildren()",
+          "$id": {
+            ".validate": "$id.matches(/^[0-9a-z]{19}$/) && newData.hasChildren(['t', 'text'])",
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "done": {
+              ".validate": "newData.isNumber()"
+            },
+            "ki": {
+              ".validate": "newData.isBoolean()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            },
+            "kurz": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "bereich": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "geraet": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "ort": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            },
+            "art": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "prio": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "weg": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "z": {
+          ".validate": "newData.hasChildren()",
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber()"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

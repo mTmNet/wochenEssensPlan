@@ -95,14 +95,151 @@ Einrichten (einmalig, ohne das ist der Deckel aus und es gilt nur die Drossel je
     },
     "aiUsage": {
       "$secret": {
-        ".read": "$secret.length >= 32",
-        ".write": "$secret.length >= 32"
+        ".read": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".validate": "newData.hasChildren()",
+        "$day": {
+          ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren()",
+          "total": {
+            ".validate": "newData.isNumber()"
+          },
+          "ip": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "uid": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "code": {
+            ".validate": "newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          },
+          "probe": {
+            ".validate": "newData.isNumber()"
+          },
+          "bild": {
+            ".validate": "newData.hasChildren()",
+            "total": {
+              ".validate": "newData.isNumber()"
+            },
+            "ip": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "uid": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "code": {
+              ".validate": "newData.hasChildren()",
+              "$h": {
+                ".validate": "$h.length === 24 && newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
     "activity": {
       "$secret": {
-        ".read": "$secret.length >= 32",
-        ".write": "$secret.length >= 32"
+        ".read": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".write": "$secret.matches(/^[0-9a-f]{64}$/)",
+        ".validate": "newData.hasChildren()",
+        "u": {
+          ".validate": "newData.hasChildren()",
+          "$h": {
+            ".validate": "$h.length === 24 && newData.hasChildren(['f', 'l'])",
+            "f": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "l": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "s": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "d": {
+          ".validate": "newData.hasChildren()",
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren()",
+            "$h": {
+              ".validate": "$h.length === 24 && newData.isNumber()"
+            }
+          }
+        },
+        "e": {
+          ".validate": "newData.hasChildren()",
+          "$id": {
+            ".validate": "$id.matches(/^[0-9a-z]{19}$/) && newData.hasChildren(['t', 'text'])",
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "done": {
+              ".validate": "newData.isNumber()"
+            },
+            "ki": {
+              ".validate": "newData.isBoolean()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            },
+            "kurz": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "bereich": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "geraet": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "ort": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            },
+            "art": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "prio": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "weg": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "z": {
+          ".validate": "newData.hasChildren()",
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber()"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
