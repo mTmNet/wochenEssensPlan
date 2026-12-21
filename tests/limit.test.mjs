@@ -158,7 +158,7 @@ test("limitSubjects: mit geprüfter Nutzer-ID zählt sie statt des Codes", () =>
 });
 
 test("limitsFrom: Nutzer-ID-Grenze aus AI_LIMIT_UID, sonst wie Code", () => {
-  assert.equal(limitsFrom({}).uid, 50);
+  assert.equal(limitsFrom({}).uid, 30);
   assert.equal(limitsFrom({ AI_LIMIT_CODE: "30" }).uid, 30);
   assert.equal(limitsFrom({ AI_LIMIT_CODE: "30", AI_LIMIT_UID: "20" }).uid, 20);
 });

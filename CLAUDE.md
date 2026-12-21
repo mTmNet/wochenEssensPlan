@@ -38,7 +38,7 @@ Einzelheiten stehen in `README.md`, `docs/ARCHITEKTUR.md` und `docs/API.md`; hie
 Erledigt (16.11.2026):
 
 - Rezeptfotos: Die Liste unter `recipeImages` ist nicht mehr abrufbar, `globalRecipes` ist nur lesbar.
-- KI-Kostendeckel (`api/_limit.js`): je Tag 300 Anfragen gesamt, 60 je IP, 50 je Plan. Zusätzlich hat Kevin eine Sperre am Google-API-Schlüssel.
+- KI-Kostendeckel (`api/_limit.js`): je Tag 150 Anfragen gesamt, 60 je IP, 30 je Gerät (Nutzer-ID; ohne Nachweis je Plan); Rezeptbilder 25 gesamt, 6 je Gerät. Stand 21.12.2026. Zusätzlich hat Kevin eine Sperre am Google-API-Schlüssel.
 
 Offen, in dieser Reihenfolge, jeweils als eigener Auftrag:
 

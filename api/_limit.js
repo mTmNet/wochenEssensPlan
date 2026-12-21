@@ -5,9 +5,9 @@
 // Schickt ein Gerät keinen gültigen Nachweis (alte App-Version, Anmeldung gestört), zählt wie früher der Code (kind "code").
 import { createHash } from "node:crypto";
 
-export const DEFAULT_LIMITS = { total: 300, ip: 60, code: 50, uid: 50 };
+export const DEFAULT_LIMITS = { total: 150, ip: 60, code: 30, uid: 30 };
 // Rezeptbilder kosten je Stück ein Vielfaches einer Textanfrage und haben deshalb eigene, engere Tageszähler (scope "bild")
-export const DEFAULT_IMAGE_LIMITS = { total: 40, ip: 10, code: 6, uid: 6 };
+export const DEFAULT_IMAGE_LIMITS = { total: 25, ip: 10, code: 6, uid: 6 };
 
 const toInt = (v, fallback) => {
   const n = parseInt(String(v ?? "").trim(), 10);
